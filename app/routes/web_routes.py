@@ -103,7 +103,8 @@ def events():
             flash(str(exc), "error")
         return redirect(url_for("web.events"))
 
-    all_events = _event_service().list_events()
+    search_query = request.args.get("q", "").strip()
+    all_events = _event_service().list_events(query=search_query)
     reg_repo = RegistrationRepository()
     booked_counts = {e.id: reg_repo.count_confirmed_for_event(e.id) for e in all_events}
     user_event_ids = reg_repo.list_confirmed_event_ids_for_user(user.id) if user else set()
@@ -113,6 +114,7 @@ def events():
         events=all_events,
         booked_counts=booked_counts,
         user_event_ids=user_event_ids,
+        search_query=search_query,
     )
 
 
