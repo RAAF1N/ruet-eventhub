@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block content %}
+  <h2>Register</h2>
+  <form method="post" action="{{ url_for('web.register') }}">
+    <label>Name
+      <input type="text" name="name" required>
+    </label>
+    <label>Email
+      <input type="email" name="email" required>
+    </label>
+    <label>Password
+      <input type="password" name="password" required>
+    </label>
+    <label>Role
+      <select name="role">
+        <option value="student">Student</option>
+        <option value="organizer">Organizer</option>
+      </select>
+    </label>
+    <button type="submit">Create Account</button>
+  </form>
+{% endblock %}
