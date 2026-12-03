@@ -1,4 +1,4 @@
-from flask import Blueprint, flash, redirect, render_template, request, session, url_for
+from flask import Blueprint, Response, flash, redirect, render_template, request, session, url_for
 
 from app.repositories.event_repository import EventRepository
 from app.repositories.notification_repository import NotificationRepository
@@ -9,6 +9,7 @@ from app.services.email_sender import ConsoleEmailSender
 from app.services.event_service import EventService
 from app.services.notification_service import NotificationService
 from app.services.registration_service import RegistrationService
+from app.services.report_service import ReportService
 
 web_bp = Blueprint("web", __name__)
 
@@ -27,6 +28,10 @@ def _registration_service():
 
 def _notification_service():
     return NotificationService(NotificationRepository(), ConsoleEmailSender())
+
+
+def _report_service():
+    return ReportService(EventRepository(), RegistrationRepository())
 
 
 def _current_user():
@@ -156,3 +161,31 @@ def notifications():
         return redirect(url_for("web.login"))
     items = _notification_service().list_for_user(user.id)
     return render_template("notifications.html", current_user=user, notifications=items)
+
+
+@web_bp.get("/reports")
+def reports():
+    user = _current_user()
+    try:
+        summary = _report_service().build_summary(user)
+        return render_template("reports.html", current_user=user, summary=summary)
+    except PermissionError as exc:
+        flash(str(exc), "error")
+        return redirect(url_for("web.events"))
+
+
+@web_bp.get("/reports/export")
+def export_reports():
+    user = _current_user()
+    fmt = request.args.get("format", "csv")
+    try:
+        payload, mime_type = _report_service().export_report(user, fmt)
+        ext = "json" if fmt == "json" else "csv"
+        return Response(
+            payload,
+            mimetype=mime_type,
+            headers={"Content-Disposition": f"attachment; filename=event_report.{ext}"},
+        )
+    except (PermissionError, ValueError) as exc:
+        flash(str(exc), "error")
+        return redirect(url_for("web.events"))
