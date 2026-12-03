@@ -5,9 +5,9 @@ from app.repositories.notification_repository import NotificationRepository
 from app.repositories.registration_repository import RegistrationRepository
 from app.repositories.user_repository import UserRepository
 from app.services.auth_service import AuthService
-from app.services.email_sender import ConsoleEmailSender
 from app.services.event_service import EventService
 from app.services.notification_service import NotificationService
+from app.services.patterns.email_adapter import EmailGatewayAdapter, ExternalMailerClient
 from app.services.registration_service import RegistrationService
 from app.services.report_service import ReportService
 
@@ -27,7 +27,8 @@ def _registration_service():
 
 
 def _notification_service():
-    return NotificationService(NotificationRepository(), ConsoleEmailSender())
+    email_adapter = EmailGatewayAdapter(ExternalMailerClient())
+    return NotificationService(NotificationRepository(), email_adapter)
 
 
 def _report_service():
