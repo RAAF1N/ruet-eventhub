@@ -2,6 +2,8 @@ import csv
 import io
 import json
 
+REPORT_COLUMNS = ["event_id", "title", "status", "registered", "capacity", "remaining"]
+
 
 class ReportService:
     """Business logic for organizer attendance summary and export."""
@@ -30,15 +32,16 @@ class ReportService:
         return rows
 
     def export_report(self, user, fmt="csv"):
+        clean_fmt = (fmt or "csv").lower()
+        if clean_fmt not in ("csv", "json"):
+            raise ValueError(f"Unsupported export format: {fmt}")
+
         summary = self.build_summary(user)
-        if fmt == "json":
+        if clean_fmt == "json":
             return json.dumps(summary, indent=2), "application/json"
 
         output = io.StringIO()
-        writer = csv.DictWriter(
-            output,
-            fieldnames=["event_id", "title", "status", "registered", "capacity", "remaining"],
-        )
+        writer = csv.DictWriter(output, fieldnames=REPORT_COLUMNS)
         writer.writeheader()
         writer.writerows(summary)
         return output.getvalue(), "text/csv"
