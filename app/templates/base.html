@@ -20,6 +20,7 @@
     <a href="{{ url_for('web.index') }}">Home</a>
     <a href="{{ url_for('web.events') }}">Events</a>
     {% if current_user %}
+      <a href="{{ url_for('web.notifications') }}">Notifications</a>
       <span>Signed in as <strong>{{ current_user.name }}</strong> ({{ current_user.role }})</span>
       <form method="post" action="{{ url_for('web.logout') }}" style="display:inline;">
         <button type="submit">Logout</button>

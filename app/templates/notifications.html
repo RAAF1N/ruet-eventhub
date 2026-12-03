@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block content %}
+  <h2>My Notifications</h2>
+  {% for note in notifications %}
+    <div class="card">
+      <small>{{ note.created_at }} UTC</small><br>
+      {{ note.message }}
+    </div>
+  {% else %}
+    <p>No notifications yet.</p>
+  {% endfor %}
+{% endblock %}
