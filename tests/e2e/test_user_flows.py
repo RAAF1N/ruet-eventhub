@@ -16,6 +16,13 @@ def _click_nav(driver, href, timeout=8):
     WebDriverWait(driver, timeout).until(EC.url_contains(href))
 
 
+def _click_button(driver, by, selector, timeout=8):
+    btn = WebDriverWait(driver, timeout).until(
+        EC.visibility_of_element_located((by, selector))
+    )
+    driver.execute_script("arguments[0].click();", btn)
+
+
 def _wait_for_text(driver, expected_text, timeout=8):
     wait = WebDriverWait(
         driver, timeout, ignored_exceptions=(StaleElementReferenceException,)
@@ -27,7 +34,13 @@ def _wait_for_text(driver, expected_text, timeout=8):
         text = drv.find_element(By.TAG_NAME, "body").text
         return text if expected_text in text else False
 
-    return wait.until(_has_text)
+    try:
+        return wait.until(_has_text)
+    except Exception as exc:
+        raise AssertionError(
+            f"Timed out waiting for {expected_text!r} at {driver.current_url}; "
+            f"body={driver.find_element(By.TAG_NAME, 'body').text[:300]!r}"
+        ) from exc
 
 
 def test_organizer_creates_event_and_views_report_e2e(live_server, driver):
@@ -38,12 +51,12 @@ def test_organizer_creates_event_and_views_report_e2e(live_server, driver):
     driver.find_element(By.NAME, "email").send_keys("org@ruet.ac.bd")
     driver.find_element(By.NAME, "password").send_keys("pass123")
     Select(driver.find_element(By.NAME, "role")).select_by_value("organizer")
-    driver.find_element(By.CSS_SELECTOR, "button[type='submit']").click()
+    _click_button(driver, By.CSS_SELECTOR, "button[type='submit']")
 
     _wait_for_text(driver, "Registration successful")
     driver.find_element(By.NAME, "email").send_keys("org@ruet.ac.bd")
     driver.find_element(By.NAME, "password").send_keys("pass123")
-    driver.find_element(By.CSS_SELECTOR, "button[type='submit']").click()
+    _click_button(driver, By.CSS_SELECTOR, "button[type='submit']")
 
     _wait_for_text(driver, "Welcome, Organizer Rafin!")
     _click_nav(driver, "/events")
@@ -53,7 +66,7 @@ def test_organizer_creates_event_and_views_report_e2e(live_server, driver):
     driver.find_element(By.NAME, "event_date").send_keys("2026-12-30")
     driver.find_element(By.NAME, "venue").send_keys("Auditorium")
     driver.find_element(By.NAME, "capacity").send_keys("40")
-    driver.find_element(By.XPATH, "//button[text()='Create Event']").click()
+    _click_button(driver, By.XPATH, "//button[text()='Create Event']")
 
     page_text = _wait_for_text(driver, "AI Summit")
     assert "0 / 40 (40 left)" in page_text
@@ -89,17 +102,17 @@ def test_student_registers_checks_notification_and_cancels_seat_e2e(live_server,
     driver.find_element(By.NAME, "email").send_keys("ayesha@ruet.ac.bd")
     driver.find_element(By.NAME, "password").send_keys("pw123")
     Select(driver.find_element(By.NAME, "role")).select_by_value("student")
-    driver.find_element(By.CSS_SELECTOR, "button[type='submit']").click()
+    _click_button(driver, By.CSS_SELECTOR, "button[type='submit']")
 
     _wait_for_text(driver, "Registration successful")
     driver.find_element(By.NAME, "email").send_keys("ayesha@ruet.ac.bd")
     driver.find_element(By.NAME, "password").send_keys("pw123")
-    driver.find_element(By.CSS_SELECTOR, "button[type='submit']").click()
+    _click_button(driver, By.CSS_SELECTOR, "button[type='submit']")
 
     _wait_for_text(driver, "Welcome, Student Ayesha!")
     _click_nav(driver, "/events")
     _wait_for_text(driver, "Robotics Expo")
-    driver.find_element(By.XPATH, "//button[text()='Register']").click()
+    _click_button(driver, By.XPATH, "//button[text()='Register']")
 
     body_after_book = _wait_for_text(driver, "Registration confirmed")
     assert "1 / 10 (9 left)" in body_after_book
@@ -110,6 +123,6 @@ def test_student_registers_checks_notification_and_cancels_seat_e2e(live_server,
 
     _click_nav(driver, "/events")
     _wait_for_text(driver, "Cancel Seat")
-    driver.find_element(By.XPATH, "//button[text()='Cancel Seat']").click()
+    _click_button(driver, By.XPATH, "//button[text()='Cancel Seat']")
     body_after_cancel = _wait_for_text(driver, "Registration cancelled")
     assert "0 / 10 (10 left)" in body_after_cancel
