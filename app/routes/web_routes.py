@@ -120,10 +120,6 @@ def events():
 def cancel_event(event_id):
     user = _current_user()
     try:
-        existing = _event_service().get_event(event_id)
-        if existing is not None and existing.status == "cancelled":
-            flash("Event is already cancelled", "error")
-            return redirect(url_for("web.events"))
         event = _event_service().cancel_event(user, event_id)
         _notification_service().notify_event_cancelled(
             event, RegistrationRepository(), UserRepository()

@@ -51,6 +51,8 @@ class EventService:
             raise ValueError("Event not found")
         if event.organizer_id != user.id:
             raise PermissionError("Only the event organizer can cancel this event")
+        if event.status == "cancelled":
+            raise ValueError("Event is already cancelled")
 
         event.status = "cancelled"
         return self.event_repo.save(event)
