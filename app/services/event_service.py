@@ -7,6 +7,11 @@ class EventService:
     def __init__(self, event_repo):
         self.event_repo = event_repo
 
+    @staticmethod
+    def _require_organizer(user, message="Only organizers can manage events"):
+        if user is None or user.role != "organizer":
+            raise PermissionError(message)
+
     def list_events(self):
         return self.event_repo.list_all()
 
@@ -14,26 +19,37 @@ class EventService:
         return self.event_repo.get_by_id(event_id)
 
     def create_event(self, user, title, event_date, venue, capacity):
-        if user is None or user.role != "organizer":
-            raise PermissionError("Only organizers can create events")
-        if int(capacity) <= 0:
+        self._require_organizer(user, "Only organizers can create events")
+
+        clean_title = (title or "").strip()
+        clean_date = (event_date or "").strip()
+        clean_venue = (venue or "").strip()
+        if not clean_title or not clean_date or not clean_venue:
+            raise ValueError("Title, date, and venue are required")
+
+        try:
+            parsed_capacity = int(capacity)
+        except (TypeError, ValueError) as exc:
+            raise ValueError("Capacity must be a positive integer") from exc
+        if parsed_capacity <= 0:
             raise ValueError("Capacity must be positive")
 
         event = Event(
-            title=title.strip(),
-            event_date=event_date.strip(),
-            venue=venue.strip(),
-            capacity=int(capacity),
+            title=clean_title,
+            event_date=clean_date,
+            venue=clean_venue,
+            capacity=parsed_capacity,
             status="active",
             organizer_id=user.id,
         )
         return self.event_repo.create(event)
 
     def cancel_event(self, user, event_id):
+        self._require_organizer(user, "Only the event organizer can cancel this event")
         event = self.event_repo.get_by_id(event_id)
         if event is None:
             raise ValueError("Event not found")
-        if user is None or user.role != "organizer" or event.organizer_id != user.id:
+        if event.organizer_id != user.id:
             raise PermissionError("Only the event organizer can cancel this event")
 
         event.status = "cancelled"
