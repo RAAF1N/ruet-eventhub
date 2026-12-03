@@ -12,8 +12,9 @@ class EventService:
         if user is None or user.role != "organizer":
             raise PermissionError(message)
 
-    def list_events(self):
-        return self.event_repo.list_all()
+    def list_events(self, query=None):
+        clean_query = (query or "").strip() or None
+        return self.event_repo.list_all(query=clean_query)
 
     def get_event(self, event_id):
         return self.event_repo.get_by_id(event_id)
