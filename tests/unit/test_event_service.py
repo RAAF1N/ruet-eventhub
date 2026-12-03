@@ -98,3 +98,23 @@ def test_list_events_returns_repo_results():
 
     service = EventService(event_repo)
     assert service.list_events() == ["e1", "e2"]
+
+
+def test_cancel_already_cancelled_event_raises_error():
+    cancelled_event = Event(
+        id=10,
+        title="AI Workshop",
+        event_date="2026-12-20",
+        venue="CSE Seminar",
+        capacity=50,
+        status="cancelled",
+        organizer_id=1,
+    )
+    event_repo = MagicMock()
+    event_repo.get_by_id.return_value = cancelled_event
+
+    service = EventService(event_repo)
+    with pytest.raises(ValueError, match="already cancelled"):
+        service.cancel_event(_organizer(1), 10)
+
+    event_repo.save.assert_not_called()
