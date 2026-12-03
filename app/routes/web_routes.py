@@ -1,10 +1,13 @@
 from flask import Blueprint, flash, redirect, render_template, request, session, url_for
 
 from app.repositories.event_repository import EventRepository
+from app.repositories.notification_repository import NotificationRepository
 from app.repositories.registration_repository import RegistrationRepository
 from app.repositories.user_repository import UserRepository
 from app.services.auth_service import AuthService
+from app.services.email_sender import ConsoleEmailSender
 from app.services.event_service import EventService
+from app.services.notification_service import NotificationService
 from app.services.registration_service import RegistrationService
 
 web_bp = Blueprint("web", __name__)
@@ -20,6 +23,10 @@ def _event_service():
 
 def _registration_service():
     return RegistrationService(RegistrationRepository(), EventRepository())
+
+
+def _notification_service():
+    return NotificationService(NotificationRepository(), ConsoleEmailSender())
 
 
 def _current_user():
@@ -107,7 +114,13 @@ def events():
 def cancel_event(event_id):
     user = _current_user()
     try:
-        _event_service().cancel_event(user, event_id)
+        event = _event_service().cancel_event(user, event_id)
+        affected_ids = RegistrationRepository().list_confirmed_user_ids_for_event(event.id)
+        user_repo = UserRepository()
+        affected_users = [u for u in (user_repo.get_by_id(uid) for uid in affected_ids) if u]
+        _notification_service().notify_users(
+            affected_users, f"Event cancelled: {event.title}"
+        )
         flash("Event cancelled", "success")
     except (PermissionError, ValueError) as exc:
         flash(str(exc), "error")
@@ -119,6 +132,8 @@ def register_for_event(event_id):
     user = _current_user()
     try:
         _registration_service().register_student(user, event_id)
+        event = _event_service().get_event(event_id)
+        _notification_service().notify_user(user, f"Registered for: {event.title}")
         flash("Registration confirmed", "success")
     except (PermissionError, ValueError) as exc:
         flash(str(exc), "error")
@@ -134,3 +149,13 @@ def unregister_from_event(event_id):
     except (PermissionError, ValueError) as exc:
         flash(str(exc), "error")
     return redirect(url_for("web.events"))
+
+
+@web_bp.get("/notifications")
+def notifications():
+    user = _current_user()
+    if user is None:
+        flash("Please log in to view notifications", "error")
+        return redirect(url_for("web.login"))
+    items = _notification_service().list_for_user(user.id)
+    return render_template("notifications.html", current_user=user, notifications=items)
