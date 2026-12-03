@@ -24,9 +24,24 @@
   {% endif %}
 
   {% for event in events %}
+    {% set booked = booked_counts.get(event.id, 0) %}
+    {% set remaining = event.capacity - booked %}
     <div class="card">
       <strong>{{ event.title }}</strong> — {{ event.event_date }} @ {{ event.venue }}<br>
-      Capacity: {{ event.capacity }} | Status: <span>{{ event.status }}</span>
+      Seats: {{ booked }} / {{ event.capacity }} ({{ remaining }} left) | Status: <span>{{ event.status }}</span>
+
+      {% if current_user and current_user.role == "student" and event.status == "active" %}
+        {% if event.id in user_event_ids %}
+          <form method="post" action="{{ url_for('web.unregister_from_event', event_id=event.id) }}" style="display:inline;">
+            <button type="submit">Cancel Seat</button>
+          </form>
+        {% elif remaining > 0 %}
+          <form method="post" action="{{ url_for('web.register_for_event', event_id=event.id) }}" style="display:inline;">
+            <button type="submit">Register</button>
+          </form>
+        {% endif %}
+      {% endif %}
+
       {% if current_user and current_user.id == event.organizer_id and event.status == "active" %}
         <form method="post" action="{{ url_for('web.cancel_event', event_id=event.id) }}" style="display:inline;">
           <button type="submit">Cancel Event</button>
