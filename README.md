@@ -23,7 +23,7 @@ python -m venv .venv
 pip install -r requirements.txt
 python run.py
 ```
-Then open `http://127.0.0.1:5000/health`.
+Then open `http://127.0.0.1:5000/health` (or interactive API docs at `http://127.0.0.1:5000/apidocs/`).
 
 ## Run Tests & Coverage
 ```powershell
@@ -45,3 +45,4 @@ Layered architecture separating responsibilities:
 ## Documentation
 - [Requirements, Process Model & Wireframes](docs/requirements.md)
 - [UML Class Diagram & Design Patterns](docs/uml_class_diagram.md)
+- [New Tool Comparison: Swagger/OpenAPI vs Postman](docs/new_tool_comparison.md)
