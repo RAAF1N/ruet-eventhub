@@ -1,9 +1,11 @@
 from flask import Blueprint, flash, redirect, render_template, request, session, url_for
 
 from app.repositories.event_repository import EventRepository
+from app.repositories.registration_repository import RegistrationRepository
 from app.repositories.user_repository import UserRepository
 from app.services.auth_service import AuthService
 from app.services.event_service import EventService
+from app.services.registration_service import RegistrationService
 
 web_bp = Blueprint("web", __name__)
 
@@ -14,6 +16,10 @@ def _auth_service():
 
 def _event_service():
     return EventService(EventRepository())
+
+
+def _registration_service():
+    return RegistrationService(RegistrationRepository(), EventRepository())
 
 
 def _current_user():
@@ -85,7 +91,16 @@ def events():
         return redirect(url_for("web.events"))
 
     all_events = _event_service().list_events()
-    return render_template("events.html", current_user=user, events=all_events)
+    reg_repo = RegistrationRepository()
+    booked_counts = {e.id: reg_repo.count_confirmed_for_event(e.id) for e in all_events}
+    user_event_ids = reg_repo.list_confirmed_event_ids_for_user(user.id) if user else set()
+    return render_template(
+        "events.html",
+        current_user=user,
+        events=all_events,
+        booked_counts=booked_counts,
+        user_event_ids=user_event_ids,
+    )
 
 
 @web_bp.post("/events/<int:event_id>/cancel")
@@ -94,6 +109,28 @@ def cancel_event(event_id):
     try:
         _event_service().cancel_event(user, event_id)
         flash("Event cancelled", "success")
+    except (PermissionError, ValueError) as exc:
+        flash(str(exc), "error")
+    return redirect(url_for("web.events"))
+
+
+@web_bp.post("/events/<int:event_id>/register")
+def register_for_event(event_id):
+    user = _current_user()
+    try:
+        _registration_service().register_student(user, event_id)
+        flash("Registration confirmed", "success")
+    except (PermissionError, ValueError) as exc:
+        flash(str(exc), "error")
+    return redirect(url_for("web.events"))
+
+
+@web_bp.post("/events/<int:event_id>/unregister")
+def unregister_from_event(event_id):
+    user = _current_user()
+    try:
+        _registration_service().cancel_registration(user, event_id)
+        flash("Registration cancelled", "success")
     except (PermissionError, ValueError) as exc:
         flash(str(exc), "error")
     return redirect(url_for("web.events"))
