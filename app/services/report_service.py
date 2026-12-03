@@ -1,8 +1,4 @@
-import csv
-import io
-import json
-
-REPORT_COLUMNS = ["event_id", "title", "status", "registered", "capacity", "remaining"]
+from app.services.patterns.exporter_factory import ExporterFactory
 
 
 class ReportService:
@@ -32,16 +28,6 @@ class ReportService:
         return rows
 
     def export_report(self, user, fmt="csv"):
-        clean_fmt = (fmt or "csv").lower()
-        if clean_fmt not in ("csv", "json"):
-            raise ValueError(f"Unsupported export format: {fmt}")
-
+        exporter = ExporterFactory.create(fmt)
         summary = self.build_summary(user)
-        if clean_fmt == "json":
-            return json.dumps(summary, indent=2), "application/json"
-
-        output = io.StringIO()
-        writer = csv.DictWriter(output, fieldnames=REPORT_COLUMNS)
-        writer.writeheader()
-        writer.writerows(summary)
-        return output.getvalue(), "text/csv"
+        return exporter.export(summary)

@@ -38,7 +38,10 @@ Layered architecture separating responsibilities:
 - `app/models/` — SQLite table definitions
 
 ## Design Patterns
-*(To be completed in Phase 4: Factory Method, Adapter, Observer)*
+- **Factory Method (Creational):** `ExporterFactory` (`app/services/patterns/exporter_factory.py`) creates `CsvReportExporter` or `JsonReportExporter` for `ReportService`.
+- **Adapter (Structural):** `EmailGatewayAdapter` (`app/services/patterns/email_adapter.py`) adapts `ExternalMailerClient.dispatch()` to `EmailPort.send_email()`.
+- **Observer (Behavioral):** `EventSubject` (`app/services/patterns/event_observer.py`) notifies `InAppAlertObserver` and `EmailAlertObserver` on registration and event cancellation.
 
 ## Documentation
 - [Requirements, Process Model & Wireframes](docs/requirements.md)
+- [UML Class Diagram & Design Patterns](docs/uml_class_diagram.md)

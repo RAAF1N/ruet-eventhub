@@ -1,19 +1,24 @@
-from app.models.notification import Notification
+from app.services.patterns.event_observer import (
+    EmailAlertObserver,
+    EventSubject,
+    InAppAlertObserver,
+)
 
 
 class NotificationService:
-    """Business logic for storing in-app notifications and sending email alerts."""
+    """Coordinates notification delivery across registered observers."""
 
     def __init__(self, notification_repo, email_sender=None):
         self.notification_repo = notification_repo
         self.email_sender = email_sender
+        self.subject = EventSubject()
+        self.subject.attach(InAppAlertObserver(notification_repo))
+        if email_sender is not None:
+            self.subject.attach(EmailAlertObserver(email_sender))
 
     def notify_user(self, user, message, subject="RUET EventHub Alert"):
-        notification = Notification(user_id=user.id, message=message)
-        saved = self.notification_repo.create(notification)
-        if self.email_sender is not None:
-            self.email_sender.send_email(user.email, subject, message)
-        return saved
+        results = self.subject.notify(user, message, subject=subject)
+        return results[0]
 
     def notify_users(self, users, message, subject="RUET EventHub Alert"):
         return [self.notify_user(user, message, subject=subject) for user in users]
