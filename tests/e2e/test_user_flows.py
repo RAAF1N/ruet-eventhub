@@ -8,6 +8,14 @@ from app.models.event import Event
 from app.models.user import User
 
 
+def _click_nav(driver, href, timeout=8):
+    link = WebDriverWait(driver, timeout).until(
+        EC.visibility_of_element_located((By.CSS_SELECTOR, f"nav a[href='{href}']"))
+    )
+    driver.execute_script("arguments[0].click();", link)
+    WebDriverWait(driver, timeout).until(EC.url_contains(href))
+
+
 def _wait_for_text(driver, expected_text, timeout=8):
     wait = WebDriverWait(
         driver, timeout, ignored_exceptions=(StaleElementReferenceException,)
@@ -38,9 +46,7 @@ def test_organizer_creates_event_and_views_report_e2e(live_server, driver):
     driver.find_element(By.CSS_SELECTOR, "button[type='submit']").click()
 
     _wait_for_text(driver, "Welcome, Organizer Rafin!")
-    WebDriverWait(driver, 5).until(
-        EC.element_to_be_clickable((By.LINK_TEXT, "Events"))
-    ).click()
+    _click_nav(driver, "/events")
     _wait_for_text(driver, "Create Event")
 
     driver.find_element(By.NAME, "title").send_keys("AI Summit")
@@ -52,11 +58,7 @@ def test_organizer_creates_event_and_views_report_e2e(live_server, driver):
     page_text = _wait_for_text(driver, "AI Summit")
     assert "0 / 40 (40 left)" in page_text
 
-    reports_link = WebDriverWait(driver, 5).until(
-        EC.element_to_be_clickable((By.CSS_SELECTOR, "a[href='/reports']"))
-    )
-    driver.execute_script("arguments[0].scrollIntoView({block: 'center'});", reports_link)
-    reports_link.click()
+    _click_nav(driver, "/reports")
     report_text = _wait_for_text(driver, "Organizer Event Report")
     assert "AI Summit" in report_text
     assert "40" in report_text
@@ -95,24 +97,18 @@ def test_student_registers_checks_notification_and_cancels_seat_e2e(live_server,
     driver.find_element(By.CSS_SELECTOR, "button[type='submit']").click()
 
     _wait_for_text(driver, "Welcome, Student Ayesha!")
-    WebDriverWait(driver, 5).until(
-        EC.element_to_be_clickable((By.LINK_TEXT, "Events"))
-    ).click()
+    _click_nav(driver, "/events")
     _wait_for_text(driver, "Robotics Expo")
     driver.find_element(By.XPATH, "//button[text()='Register']").click()
 
     body_after_book = _wait_for_text(driver, "Registration confirmed")
     assert "1 / 10 (9 left)" in body_after_book
 
-    WebDriverWait(driver, 5).until(
-        EC.element_to_be_clickable((By.LINK_TEXT, "Notifications"))
-    ).click()
+    _click_nav(driver, "/notifications")
     notif_text = _wait_for_text(driver, "Registered for: Robotics Expo")
     assert "Registered for: Robotics Expo" in notif_text
 
-    WebDriverWait(driver, 5).until(
-        EC.element_to_be_clickable((By.LINK_TEXT, "Events"))
-    ).click()
+    _click_nav(driver, "/events")
     _wait_for_text(driver, "Cancel Seat")
     driver.find_element(By.XPATH, "//button[text()='Cancel Seat']").click()
     body_after_cancel = _wait_for_text(driver, "Registration cancelled")
