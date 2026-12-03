@@ -115,11 +115,8 @@ def cancel_event(event_id):
     user = _current_user()
     try:
         event = _event_service().cancel_event(user, event_id)
-        affected_ids = RegistrationRepository().list_confirmed_user_ids_for_event(event.id)
-        user_repo = UserRepository()
-        affected_users = [u for u in (user_repo.get_by_id(uid) for uid in affected_ids) if u]
-        _notification_service().notify_users(
-            affected_users, f"Event cancelled: {event.title}"
+        _notification_service().notify_event_cancelled(
+            event, RegistrationRepository(), UserRepository()
         )
         flash("Event cancelled", "success")
     except (PermissionError, ValueError) as exc:
