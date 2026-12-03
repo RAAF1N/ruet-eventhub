@@ -18,9 +18,23 @@ def _click_nav(driver, href, timeout=8):
 
 def _click_button(driver, by, selector, timeout=8):
     btn = WebDriverWait(driver, timeout).until(
-        EC.visibility_of_element_located((by, selector))
+        EC.element_to_be_clickable((by, selector))
     )
     driver.execute_script("arguments[0].click();", btn)
+
+
+def _fill_field(driver, name, value, timeout=8):
+    def _set_value(drv):
+        field = WebDriverWait(drv, timeout).until(
+            EC.element_to_be_clickable((By.NAME, name))
+        )
+        field.clear()
+        field.send_keys(value)
+        return drv.find_element(By.NAME, name).get_attribute("value") == value
+
+    WebDriverWait(
+        driver, timeout, ignored_exceptions=(StaleElementReferenceException,)
+    ).until(_set_value)
 
 
 def _wait_for_text(driver, expected_text, timeout=8):
@@ -47,25 +61,25 @@ def test_organizer_creates_event_and_views_report_e2e(live_server, driver):
     base_url, _ = live_server
 
     driver.get(f"{base_url}/register")
-    driver.find_element(By.NAME, "name").send_keys("Organizer Rafin")
-    driver.find_element(By.NAME, "email").send_keys("org@ruet.ac.bd")
-    driver.find_element(By.NAME, "password").send_keys("pass123")
+    _fill_field(driver, "name", "Organizer Rafin")
+    _fill_field(driver, "email", "org@ruet.ac.bd")
+    _fill_field(driver, "password", "pass123")
     Select(driver.find_element(By.NAME, "role")).select_by_value("organizer")
     _click_button(driver, By.CSS_SELECTOR, "button[type='submit']")
 
     _wait_for_text(driver, "Registration successful")
-    driver.find_element(By.NAME, "email").send_keys("org@ruet.ac.bd")
-    driver.find_element(By.NAME, "password").send_keys("pass123")
+    _fill_field(driver, "email", "org@ruet.ac.bd")
+    _fill_field(driver, "password", "pass123")
     _click_button(driver, By.CSS_SELECTOR, "button[type='submit']")
 
     _wait_for_text(driver, "Welcome, Organizer Rafin!")
     _click_nav(driver, "/events")
     _wait_for_text(driver, "Create Event")
 
-    driver.find_element(By.NAME, "title").send_keys("AI Summit")
-    driver.find_element(By.NAME, "event_date").send_keys("2026-12-30")
-    driver.find_element(By.NAME, "venue").send_keys("Auditorium")
-    driver.find_element(By.NAME, "capacity").send_keys("40")
+    _fill_field(driver, "title", "AI Summit")
+    _fill_field(driver, "event_date", "2026-12-30")
+    _fill_field(driver, "venue", "Auditorium")
+    _fill_field(driver, "capacity", "40")
     _click_button(driver, By.XPATH, "//button[text()='Create Event']")
 
     page_text = _wait_for_text(driver, "AI Summit")
@@ -98,15 +112,15 @@ def test_student_registers_checks_notification_and_cancels_seat_e2e(live_server,
         db.session.commit()
 
     driver.get(f"{base_url}/register")
-    driver.find_element(By.NAME, "name").send_keys("Student Ayesha")
-    driver.find_element(By.NAME, "email").send_keys("ayesha@ruet.ac.bd")
-    driver.find_element(By.NAME, "password").send_keys("pw123")
+    _fill_field(driver, "name", "Student Ayesha")
+    _fill_field(driver, "email", "ayesha@ruet.ac.bd")
+    _fill_field(driver, "password", "pw123")
     Select(driver.find_element(By.NAME, "role")).select_by_value("student")
     _click_button(driver, By.CSS_SELECTOR, "button[type='submit']")
 
     _wait_for_text(driver, "Registration successful")
-    driver.find_element(By.NAME, "email").send_keys("ayesha@ruet.ac.bd")
-    driver.find_element(By.NAME, "password").send_keys("pw123")
+    _fill_field(driver, "email", "ayesha@ruet.ac.bd")
+    _fill_field(driver, "password", "pw123")
     _click_button(driver, By.CSS_SELECTOR, "button[type='submit']")
 
     _wait_for_text(driver, "Welcome, Student Ayesha!")
