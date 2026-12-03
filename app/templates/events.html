@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% block content %}
+  <h2>Campus Events</h2>
+
+  {% if current_user and current_user.role == "organizer" %}
+    <div class="card">
+      <h3>Create Event</h3>
+      <form method="post" action="{{ url_for('web.events') }}">
+        <label>Title
+          <input type="text" name="title" required>
+        </label>
+        <label>Date
+          <input type="text" name="event_date" placeholder="2026-12-20" required>
+        </label>
+        <label>Venue
+          <input type="text" name="venue" required>
+        </label>
+        <label>Capacity
+          <input type="number" name="capacity" min="1" required>
+        </label>
+        <button type="submit">Create Event</button>
+      </form>
+    </div>
+  {% endif %}
+
+  {% for event in events %}
+    <div class="card">
+      <strong>{{ event.title }}</strong> — {{ event.event_date }} @ {{ event.venue }}<br>
+      Capacity: {{ event.capacity }} | Status: <span>{{ event.status }}</span>
+      {% if current_user and current_user.id == event.organizer_id and event.status == "active" %}
+        <form method="post" action="{{ url_for('web.cancel_event', event_id=event.id) }}" style="display:inline;">
+          <button type="submit">Cancel Event</button>
+        </form>
+      {% endif %}
+    </div>
+  {% else %}
+    <p>No events scheduled yet.</p>
+  {% endfor %}
+{% endblock %}
